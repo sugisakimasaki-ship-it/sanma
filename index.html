@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>三人麻雀 記録帳＆場代自動精算</title>
+  <title>三人麻雀 記録帳＆自動精算</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -70,15 +70,13 @@
         </div>
         <div>
           <h1 class="text-base sm:text-lg font-bold tracking-wider leading-tight">三人麻雀 記録帳＆自動精算</h1>
-          <p class="text-[11px] text-emerald-200">サンマ専用・場代立替＆最終支払い自動計算</p>
+          <p class="text-[11px] text-emerald-200">サンマ専用・場代立替＆最終支払い自動計算（ゼニー）</p>
         </div>
       </div>
 
+      <!-- ヘッダー右側は「新規対局」ボタンのみ -->
       <div class="flex items-center gap-2">
-        <button onclick="loadPhotoSample()" class="text-xs bg-emerald-700 hover:bg-emerald-600 active:bg-emerald-800 text-white px-2.5 py-1.5 rounded-lg border border-emerald-500/50 transition font-medium">
-          写真データ読込
-        </button>
-        <button onclick="openResetModal()" class="text-xs bg-white/10 hover:bg-white/20 active:bg-white/30 text-white px-2.5 py-1.5 rounded-lg border border-white/20 transition font-medium">
+        <button type="button" onclick="openResetModal()" class="text-xs bg-white/15 hover:bg-white/25 active:bg-white/30 text-white px-3 py-1.5 rounded-lg border border-white/25 transition font-bold">
           新規対局
         </button>
       </div>
@@ -105,17 +103,17 @@
       <div class="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         <!-- レート設定 -->
         <div class="bg-stone-50 p-3 rounded-xl border border-stone-200">
-          <label class="block text-xs font-bold text-slate-600 mb-1">レート（1ptあたりの金額）</label>
+          <label class="block text-xs font-bold text-slate-600 mb-1">レート（1ptあたりのゼニー）</label>
           <div class="flex items-center gap-1.5">
             <input type="number" id="rateInput" value="100" min="1" step="10"
               class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-right font-mono font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sheet-accent"
               oninput="handleSettingChange()" />
-            <span class="text-xs font-bold text-slate-600 shrink-0">円 / pt</span>
+            <span class="text-xs font-bold text-slate-600 shrink-0">ゼニー / pt</span>
           </div>
           <div class="flex gap-1 mt-1.5">
-            <button type="button" onclick="setRate(50)" class="flex-1 text-[11px] py-0.5 rounded bg-white border border-slate-200 hover:bg-slate-100 font-medium">テンゴ(50)</button>
-            <button type="button" onclick="setRate(100)" class="flex-1 text-[11px] py-0.5 rounded bg-white border border-slate-200 hover:bg-slate-100 font-medium">テンピン(100)</button>
-            <button type="button" onclick="setRate(200)" class="flex-1 text-[11px] py-0.5 rounded bg-white border border-slate-200 hover:bg-slate-100 font-medium">リャンピン(200)</button>
+            <button type="button" onclick="setRate(50)" class="flex-1 text-[11px] py-0.5 rounded bg-white border border-slate-200 hover:bg-slate-100 font-medium">50</button>
+            <button type="button" onclick="setRate(100)" class="flex-1 text-[11px] py-0.5 rounded bg-white border border-slate-200 hover:bg-slate-100 font-medium">100</button>
+            <button type="button" onclick="setRate(200)" class="flex-1 text-[11px] py-0.5 rounded bg-white border border-slate-200 hover:bg-slate-100 font-medium">200</button>
           </div>
         </div>
 
@@ -140,10 +138,10 @@
             <input type="number" id="actualVenueFeeInput" value="0" min="0" step="10" placeholder="例: 6490"
               class="w-full bg-white border border-amber-300 rounded-lg px-2.5 py-1.5 text-right font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
               oninput="handleSettingChange()" />
-            <span class="text-xs font-bold text-amber-900 shrink-0">円</span>
+            <span class="text-xs font-bold text-amber-900 shrink-0">ゼニー</span>
           </div>
           <p class="text-[11px] text-amber-800/80 mt-1.5 leading-snug">
-            空欄または0円の場合は「場」pt分のみで精算します
+            空欄または0ゼニーの場合は「場」pt分のみで精算します
           </p>
         </div>
 
@@ -172,7 +170,7 @@
         <div class="flex items-center gap-3">
           <span class="font-black text-sheet-accent tracking-[0.25em] text-base sm:text-lg">記 録 帳</span>
           <span class="text-xs bg-white/80 text-sheet-accent px-2 py-0.5 rounded border border-sheet-line/30 font-semibold">
-            3人麻雀・ゼロサム自動検算
+            3人麻雀・マイナス2人入力で1位プラス自動計算
           </span>
         </div>
         <div class="flex items-center gap-2 text-xs text-sheet-accent font-medium">
@@ -195,7 +193,7 @@
               <!-- プレイヤー1 -->
               <th colspan="2" class="py-1.5 px-2 double-right-border">
                 <div class="flex items-center justify-center gap-1">
-                  <input type="text" id="playerName0" value="Aさん" maxlength="8"
+                  <input type="text" id="playerName0" value="プレイヤー1" maxlength="10"
                     class="w-24 sm:w-28 bg-white/90 border border-sheet-line/40 rounded px-1.5 py-0.5 text-center font-bold text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sheet-accent"
                     oninput="handleNameChange(0, this.value)" />
                   <span class="text-xs font-bold">氏</span>
@@ -205,7 +203,7 @@
               <!-- プレイヤー2 -->
               <th colspan="2" class="py-1.5 px-2 double-right-border">
                 <div class="flex items-center justify-center gap-1">
-                  <input type="text" id="playerName1" value="Bさん" maxlength="8"
+                  <input type="text" id="playerName1" value="プレイヤー2" maxlength="10"
                     class="w-24 sm:w-28 bg-white/90 border border-sheet-line/40 rounded px-1.5 py-0.5 text-center font-bold text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sheet-accent"
                     oninput="handleNameChange(1, this.value)" />
                   <span class="text-xs font-bold">氏</span>
@@ -215,7 +213,7 @@
               <!-- プレイヤー3 -->
               <th colspan="2" class="py-1.5 px-2 double-right-border">
                 <div class="flex items-center justify-center gap-1">
-                  <input type="text" id="playerName2" value="Cさん" maxlength="8"
+                  <input type="text" id="playerName2" value="プレイヤー3" maxlength="10"
                     class="w-24 sm:w-28 bg-white/90 border border-sheet-line/40 rounded px-1.5 py-0.5 text-center font-bold text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sheet-accent"
                     oninput="handleNameChange(2, this.value)" />
                   <span class="text-xs font-bold">氏</span>
@@ -229,7 +227,7 @@
 
               <!-- 検算・操作 -->
               <th rowspan="2" class="w-24 py-1.5 px-1 text-xs font-bold">
-                行チェック
+                ゼロサム検算
               </th>
             </tr>
 
@@ -282,7 +280,7 @@
         </button>
 
         <div class="text-xs text-slate-600">
-          ※ 2人分を入力すると「自動補完」ボタンで3人目の点数を自動計算できます
+          ※ 下位2人の「−」を入力すると、残り1人（1位）の「＋」が自動入力されます（手動修正も可能）
         </div>
       </div>
     </section>
@@ -293,7 +291,7 @@
         <div>
           <h2 class="text-base font-bold flex items-center gap-2">
             <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-            最終精算（誰が誰にいくら払うか）
+            最終精算（誰が誰に何ゼニー払うか）
           </h2>
           <p class="text-xs text-slate-300 mt-0.5">麻雀の勝ち負け ＋ 場代の過不足・立替金をすべて合算した最終支払い</p>
         </div>
@@ -311,9 +309,9 @@
         <!-- 結論ボックス：支払いアクション一覧 -->
         <div class="bg-emerald-50/70 border-2 border-emerald-600/30 rounded-2xl p-4">
           <div class="text-xs font-extrabold text-emerald-900 uppercase tracking-wider mb-2.5 flex items-center justify-between">
-            <span>▼ 最終的なお金のやり取り（最小回数ルート）</span>
+            <span>▼ 最終的なゼニーのやり取り（最小回数ルート）</span>
             <span id="unbalancedWarningBadge" class="hidden bg-red-600 text-white text-[11px] px-2 py-0.5 rounded-full">
-              ※点数の合計ズレあり
+              ※ゼロサムのズレあり
             </span>
           </div>
 
@@ -322,7 +320,7 @@
           </div>
         </div>
 
-        <!-- 場代の計算内訳サマリー（納得感・透明性のため） -->
+        <!-- 場代の計算内訳サマリー -->
         <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3.5 text-xs text-slate-700 space-y-1.5">
           <div class="font-bold text-amber-900 flex items-center gap-1.5">
             <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -335,7 +333,7 @@
           </div>
         </div>
 
-        <!-- プレイヤー別の詳細内訳テーブル -->
+        <!-- プレイヤー別の詳細内訳カード -->
         <div>
           <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">プレイヤー別 収支内訳</h3>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-3" id="playerBreakdownCards">
@@ -347,7 +345,7 @@
 
   </main>
 
-  <!-- 新規対局確認モーダル（alert/confirmの代わり） -->
+  <!-- 新規対局確認モーダル -->
   <div id="resetModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200">
       <h3 class="text-base font-bold text-slate-900">新規対局を開始しますか？</h3>
@@ -367,28 +365,26 @@
 
   <script>
     /**
-     * アプリケーション状態管理
-     * localStorageに自動保存し、リロードしてもデータが消えないようにする
+     * 三人麻雀 記録帳＆自動精算 アプリケーション状態管理
      */
-    const STORAGE_KEY = 'sanma_kirokucho_v1';
+    const STORAGE_KEY = 'sanma_kirokucho_zeny_v1';
 
     let state = {
-      players: ['Aさん', 'Bさん', 'Cさん'],
-      rate: 100,             // 1ptあたりの円
+      players: ['プレイヤー1', 'プレイヤー2', 'プレイヤー3'],
+      rate: 100,             // 1ptあたりのゼニー
       defaultBa: 5,          // 新規行追加時のデフォルト場代pt
-      actualVenueFee: 0,     // レジで実際に支払った場代総額（円）
+      actualVenueFee: 0,     // レジで実際に支払った場代総額（ゼニー）
       payer: 'split',        // 'split' | '0' | '1' | '2'
       games: [
-        // 各要素: { scores: [number|null, number|null, number|null], ba: number }
-        // scores[i] は正ならプラス、負ならマイナス
-        { scores: [null, null, null], ba: 5 },
-        { scores: [null, null, null], ba: 5 },
-        { scores: [null, null, null], ba: 5 },
-        { scores: [null, null, null], ba: 5 }
+        // scores[i]: 正数ならプラス、負数ならマイナス、未入力はnull
+        // autoFilled[i]: 自動補完で入力されたフラグ（再計算や上書き判定に使用）
+        { scores: [null, null, null], autoFilled: [false, false, false], ba: 5 },
+        { scores: [null, null, null], autoFilled: [false, false, false], ba: 5 },
+        { scores: [null, null, null], autoFilled: [false, false, false], ba: 5 },
+        { scores: [null, null, null], autoFilled: [false, false, false], ba: 5 }
       ]
     };
 
-    // 初期化処理
     window.addEventListener('DOMContentLoaded', () => {
       updateDateDisplay();
       loadFromStorage();
@@ -418,7 +414,20 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.players) && Array.isArray(parsed.games)) {
-            state = { ...state, ...parsed };
+            state = {
+              ...state,
+              ...parsed,
+              players: [
+                parsed.players[0] || 'プレイヤー1',
+                parsed.players[1] || 'プレイヤー2',
+                parsed.players[2] || 'プレイヤー3'
+              ],
+              games: parsed.games.map(g => ({
+                scores: Array.isArray(g.scores) ? [g.scores[0] ?? null, g.scores[1] ?? null, g.scores[2] ?? null] : [null, null, null],
+                autoFilled: Array.isArray(g.autoFilled) ? [!!g.autoFilled[0], !!g.autoFilled[1], !!g.autoFilled[2]] : [false, false, false],
+                ba: typeof g.ba === 'number' && !isNaN(g.ba) ? g.ba : (state.defaultBa || 5)
+              }))
+            };
           }
         }
       } catch (e) {
@@ -426,7 +435,6 @@
       }
     }
 
-    // 設定フォームへstateを反映
     function syncInputsFromState() {
       document.getElementById('rateInput').value = state.rate;
       document.getElementById('defaultBaInput').value = state.defaultBa;
@@ -439,17 +447,15 @@
       updatePayerOptionsText();
     }
 
-    // 立替者プルダウンの名前を更新
     function updatePayerOptionsText() {
       for (let i = 0; i < 3; i++) {
         const opt = document.getElementById(`payerOpt${i}`);
         if (opt) {
-          opt.textContent = `${state.players[i] || `プレイヤー${i+1}`} が全額立替`;
+          opt.textContent = `${state.players[i] || `プレイヤー${i + 1}`} が全額立替`;
         }
       }
     }
 
-    // プレイヤー名変更
     function handleNameChange(idx, val) {
       state.players[idx] = val.trim() || `プレイヤー${idx + 1}`;
       updatePayerOptionsText();
@@ -457,13 +463,11 @@
       renderSettlement();
     }
 
-    // レートプリセットボタン
     function setRate(val) {
       document.getElementById('rateInput').value = val;
       handleSettingChange();
     }
 
-    // ルール・場代設定の変更ハンドラ
     function handleSettingChange() {
       const rateVal = parseInt(document.getElementById('rateInput').value, 10);
       const baVal = parseInt(document.getElementById('defaultBaInput').value, 10);
@@ -475,8 +479,52 @@
       state.actualVenueFee = isNaN(venueVal) || venueVal < 0 ? 0 : venueVal;
       state.payer = payerVal;
 
+      // 「場」ポイントが変わった場合、自動補完済みの行があれば追従させる
+      state.games.forEach((_, idx) => applyTopPlusAutoFill(idx));
+
       saveToStorage();
+      renderScoreTable();
       renderSettlement();
+    }
+
+    /**
+     * 要件4：下位2人のマイナス入力完了で、1位（残り1人）のプラスを自動入力する
+     * 条件：
+     *  - 3人のうち、2人が「マイナス（score < 0）」として入力されている
+     *  - 残り1人の枠が未入力、または以前この自動補完で入力された枠である
+     *  - ゼロサム（3人の合計 + 場 = 0）となる値を残り1人のプラス欄にセットする
+     */
+    function applyTopPlusAutoFill(rowIdx) {
+      const game = state.games[rowIdx];
+      if (!game) return;
+
+      if (!Array.isArray(game.autoFilled)) {
+        game.autoFilled = [false, false, false];
+      }
+
+      const minusIndices = [];
+      for (let i = 0; i < 3; i++) {
+        const s = game.scores[i];
+        if (s !== null && !isNaN(s) && s < 0) {
+          minusIndices.push(i);
+        }
+      }
+
+      // マイナス入力がちょうど2人揃った場合
+      if (minusIndices.length === 2) {
+        const remainingIdx = [0, 1, 2].find(i => !minusIndices.includes(i));
+        if (remainingIdx !== undefined) {
+          const currentVal = game.scores[remainingIdx];
+          // まだ入力されていない、または自動補完で入った値であれば自動計算して反映
+          if (currentVal === null || isNaN(currentVal) || game.autoFilled[remainingIdx]) {
+            const sumMinus = minusIndices.reduce((acc, idx) => acc + game.scores[idx], 0);
+            const baVal = Number(game.ba) || 0;
+            const topPlusVal = -(sumMinus + baVal);
+            game.scores[remainingIdx] = topPlusVal;
+            game.autoFilled[remainingIdx] = true;
+          }
+        }
+      }
     }
 
     // 記録帳のテーブル行を描画
@@ -488,7 +536,6 @@
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-emerald-50/30 transition-colors';
 
-        // 行のゼロサム計算: 3人のスコア合計 + 場 = 0 になるべき
         let enteredCount = 0;
         let sumScores = 0;
         game.scores.forEach(s => {
@@ -498,7 +545,7 @@
           }
         });
         const baVal = Number(game.ba) || 0;
-        const rowDiff = sumScores + baVal; // 0なら完全一致
+        const rowDiff = sumScores + baVal;
 
         // 1列目：回数
         const tdNum = document.createElement('td');
@@ -509,17 +556,18 @@
         // 2〜7列目：各プレイヤーの ＋ と −
         for (let pIdx = 0; pIdx < 3; pIdx++) {
           const val = game.scores[pIdx];
+          const isAuto = !!(game.autoFilled && game.autoFilled[pIdx] && val !== null && val > 0);
           const plusVal = (val !== null && val > 0) ? val : '';
           const minusVal = (val !== null && val < 0) ? Math.abs(val) : '';
 
           // ＋セル
           const tdPlus = document.createElement('td');
-          tdPlus.className = 'p-0.5';
+          tdPlus.className = `p-0.5 ${isAuto ? 'bg-blue-50/70' : ''}`;
           tdPlus.innerHTML = `
             <input type="number" inputmode="numeric" min="0" placeholder=""
               value="${plusVal}"
               aria-label="${rowIdx + 1}回戦 ${state.players[pIdx]} プラス"
-              class="w-full h-9 text-center font-mono font-bold text-sm sm:text-base text-blue-800 bg-transparent focus:bg-blue-50/60 focus:outline-none rounded"
+              class="w-full h-9 text-center font-mono font-bold text-sm sm:text-base text-blue-800 bg-transparent focus:bg-blue-100/60 focus:outline-none rounded ${isAuto ? 'ring-1 ring-inset ring-blue-300' : ''}"
               onchange="updateScore(${rowIdx}, ${pIdx}, 'plus', this.value)"
             />
           `;
@@ -552,34 +600,22 @@
         `;
         tr.appendChild(tdBa);
 
-        // 9列目：行チェック＆自動補完＆削除ボタン
+        // 9列目：ゼロサム検算＆削除ボタン
         const tdAction = document.createElement('td');
         tdAction.className = 'px-1.5 py-1 text-center';
 
         let statusHtml = '';
         if (enteredCount === 0) {
           statusHtml = `<span class="text-[11px] text-slate-400">未入力</span>`;
-        } else if (enteredCount === 2) {
-          // 2人入力済みなら、残り1人を自動計算できるボタンを表示
-          const missingIdx = game.scores.findIndex(s => s === null || isNaN(s));
-          const neededVal = -(sumScores + baVal);
-          const signLabel = neededVal >= 0 ? `+${neededVal}` : `△${Math.abs(neededVal)}`;
-          statusHtml = `
-            <button type="button" onclick="autoFillMissing(${rowIdx}, ${missingIdx})"
-              title="残り1人の点数を自動入力"
-              class="text-[10px] font-bold bg-blue-600 hover:bg-blue-700 text-white px-1.5 py-0.5 rounded shadow-xs whitespace-nowrap">
-              補完(${signLabel})
-            </button>
-          `;
-        } else if (enteredCount === 3) {
+        } else if (enteredCount < 3) {
+          statusHtml = `<span class="text-[10px] text-amber-600 font-medium">入力中</span>`;
+        } else {
           if (rowDiff === 0) {
-            statusHtml = `<span class="inline-flex items-center text-[11px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded">OK</span>`;
+            statusHtml = `<span class="inline-flex items-center text-[11px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded">ゼロサムOK</span>`;
           } else {
             const diffStr = rowDiff > 0 ? `+${rowDiff}` : `${rowDiff}`;
             statusHtml = `<span class="inline-flex items-center text-[10px] font-bold text-red-700 bg-red-100 px-1.5 py-0.5 rounded" title="3人の合計＋場が0になっていません">ズレ ${diffStr}</span>`;
           }
-        } else {
-          statusHtml = `<span class="text-[10px] text-amber-600 font-medium">入力中</span>`;
         }
 
         tdAction.innerHTML = `
@@ -601,25 +637,36 @@
 
     // 点数更新処理
     function updateScore(rowIdx, playerIdx, type, rawValue) {
+      const game = state.games[rowIdx];
+      if (!Array.isArray(game.autoFilled)) {
+        game.autoFilled = [false, false, false];
+      }
+
       const trimmed = String(rawValue).trim();
       if (trimmed === '') {
-        // 入力が消された場合、反対側の欄も空ならnullにする
-        const current = state.games[rowIdx].scores[playerIdx];
+        const current = game.scores[playerIdx];
         if (type === 'plus' && current > 0) {
-          state.games[rowIdx].scores[playerIdx] = null;
+          game.scores[playerIdx] = null;
+          game.autoFilled[playerIdx] = false;
         } else if (type === 'minus' && current < 0) {
-          state.games[rowIdx].scores[playerIdx] = null;
+          game.scores[playerIdx] = null;
+          game.autoFilled[playerIdx] = false;
         }
       } else {
         const num = Math.abs(parseInt(trimmed, 10));
         if (!isNaN(num)) {
           if (num === 0) {
-            state.games[rowIdx].scores[playerIdx] = 0;
+            game.scores[playerIdx] = 0;
           } else {
-            state.games[rowIdx].scores[playerIdx] = (type === 'plus') ? num : -num;
+            game.scores[playerIdx] = (type === 'plus') ? num : -num;
           }
+          // ユーザーが直接入力・上書きした枠は手動扱いとする
+          game.autoFilled[playerIdx] = false;
         }
       }
+
+      // 下位2人のマイナス入力完了時に1位のプラスを自動補完
+      applyTopPlusAutoFill(rowIdx);
 
       saveToStorage();
       renderAll();
@@ -629,21 +676,10 @@
     function updateBa(rowIdx, rawValue) {
       const num = parseInt(String(rawValue).trim(), 10);
       state.games[rowIdx].ba = isNaN(num) || num < 0 ? 0 : num;
-      saveToStorage();
-      renderAll();
-    }
 
-    // 2人分入力済みの行で、残り1人の点数を自動補完
-    function autoFillMissing(rowIdx, missingIdx) {
-      const game = state.games[rowIdx];
-      let sumOthers = 0;
-      game.scores.forEach((s, idx) => {
-        if (idx !== missingIdx && s !== null && !isNaN(s)) {
-          sumOthers += s;
-        }
-      });
-      const baVal = Number(game.ba) || 0;
-      game.scores[missingIdx] = -(sumOthers + baVal);
+      // 場ポイント変更時も自動補完済みの1位プラスを再計算
+      applyTopPlusAutoFill(rowIdx);
+
       saveToStorage();
       renderAll();
     }
@@ -652,6 +688,7 @@
     function addGameRow() {
       state.games.push({
         scores: [null, null, null],
+        autoFilled: [false, false, false],
         ba: state.defaultBa
       });
       saveToStorage();
@@ -661,7 +698,11 @@
     // 行削除
     function deleteGameRow(rowIdx) {
       if (state.games.length <= 1) {
-        state.games[0] = { scores: [null, null, null], ba: state.defaultBa };
+        state.games[0] = {
+          scores: [null, null, null],
+          autoFilled: [false, false, false],
+          ba: state.defaultBa
+        };
       } else {
         state.games.splice(rowIdx, 1);
       }
@@ -686,7 +727,6 @@
             enteredCount++;
           }
         }
-        // 未入力行以外の「場」を加算（または入力済みの場をすべて加算）
         const ba = Number(game.ba) || 0;
         if (enteredCount > 0) {
           totalBaPts += ba;
@@ -719,7 +759,7 @@
       const checkCell = document.getElementById('overallCheckCell');
       const warnBadge = document.getElementById('unbalancedWarningBadge');
 
-      if (overallDiff === 0) {
+      if (overallDiff === 0 && !hasUnbalancedRow) {
         checkCell.innerHTML = `<span class="text-emerald-700 font-bold">一致 (0)</span>`;
         warnBadge.classList.add('hidden');
       } else {
@@ -728,97 +768,79 @@
         warnBadge.classList.remove('hidden');
       }
 
-      // ==========================================
-      // 場代＆立替を含む最終収支（円）の計算ロジック
-      // ==========================================
+      // 場代＆立替を含む最終収支（ゼニー）の計算
       const rate = state.rate;
-      const baPoolYen = totalBaPts * rate; // 記録帳の「場」から徴収済みのプール金（円）
-      const actualVenueFee = state.actualVenueFee; // 実際のレジ請求額（円）
+      const baPoolZeny = totalBaPts * rate;
+      const actualVenueFee = state.actualVenueFee;
+      const gameZeny = playerNetPts.map(pt => pt * rate);
 
-      // 1. 麻雀の素点収支（円）
-      const gameYen = playerNetPts.map(pt => pt * rate);
-
-      // 2. 場代の過不足調整（円）
-      // 実際の場代が入力されている場合：
-      // 「実際の場代総額 - 場プール金」が、場プールで賄いきれなかった差額（または余り）。
-      // これを3人で均等に負担（1人あたり (actualVenueFee - baPoolYen) / 3 円）する。
-      // ※もし actualVenueFee === 0（未入力）の場合は、場プール金はそのまま場代として消える前提（差額調整0円）。
-      let perPersonBaDiffYen = 0;
+      let perPersonBaDiffZeny = 0;
       if (actualVenueFee > 0) {
-        perPersonBaDiffYen = Math.round((actualVenueFee - baPoolYen) / 3);
+        perPersonBaDiffZeny = Math.round((actualVenueFee - baPoolZeny) / 3);
       }
 
-      // 3. レジ支払い（立替）の精算
-      // 誰か1人がレジで actualVenueFee 全額を支払った場合、その人は +actualVenueFee 円の債権を持つ
-      // （各自がレジで1/3ずつ払った場合は立替債権は0）
-      const payerAdvanceYen = [0, 0, 0];
+      const payerAdvanceZeny = [0, 0, 0];
       if (actualVenueFee > 0 && state.payer !== 'split') {
         const payerIdx = parseInt(state.payer, 10);
         if (payerIdx >= 0 && payerIdx <= 2) {
-          payerAdvanceYen[payerIdx] = actualVenueFee;
+          payerAdvanceZeny[payerIdx] = actualVenueFee;
         }
       }
 
-      // 最終的な各プレイヤーの純収支（円）
-      // ＝ 麻雀の勝ち負け(円) − 場代不足分の追加負担(円) ＋ レジで立て替えた金額(円)
-      const finalNetYen = [0, 1, 2].map(i => {
-        return gameYen[i] - perPersonBaDiffYen + payerAdvanceYen[i];
+      const finalNetZeny = [0, 1, 2].map(i => {
+        return gameZeny[i] - perPersonBaDiffZeny + payerAdvanceZeny[i];
       });
 
-      // 場代ロジックの説明文を更新
-      renderBaBreakdownText(totalBaPts, baPoolYen, actualVenueFee, perPersonBaDiffYen);
+      renderBaBreakdownText(totalBaPts, baPoolZeny, actualVenueFee, perPersonBaDiffZeny);
+      renderPlayerCards(playerNetPts, gameZeny, perPersonBaDiffZeny, payerAdvanceZeny, finalNetZeny);
 
-      // プレイヤー別収支カードを描画
-      renderPlayerCards(playerNetPts, gameYen, perPersonBaDiffYen, payerAdvanceYen, finalNetYen);
-
-      // 最小送金回数アルゴリズムで「誰が誰にいくら払うか」を算出して描画
-      const transfers = calculateMinimalTransfers(finalNetYen);
+      const transfers = calculateMinimalTransfers(finalNetZeny);
       renderTransferList(transfers);
     }
 
-    function renderBaBreakdownText(totalBaPts, baPoolYen, actualVenueFee, perPersonBaDiffYen) {
+    function renderBaBreakdownText(totalBaPts, baPoolZeny, actualVenueFee, perPersonBaDiffZeny) {
       const el = document.getElementById('baBreakdownText');
       if (actualVenueFee <= 0) {
         el.innerHTML = `
-          記録帳の「場」合計は <strong>${totalBaPts}pt（${baPoolYen.toLocaleString()}円相当）</strong> です。<br>
+          記録帳の「場」合計は <strong>${totalBaPts}pt（${baPoolZeny.toLocaleString()}ゼニー相当）</strong> です。<br>
           実際のレジ場代総額が未入力のため、各局の「場」を差し引いた純粋な点数収支のみで精算しています。
         `;
         return;
       }
 
-      const diffTotal = actualVenueFee - baPoolYen;
+      const diffTotal = actualVenueFee - baPoolZeny;
       const payerText = state.payer === 'split'
         ? 'レジでは3人が1/3ずつ支払い済み（立替なし）'
-        : `レジでは <strong>${state.players[parseInt(state.payer, 10)]}</strong> が <strong>${actualVenueFee.toLocaleString()}円</strong> を全額立替`;
+        : `レジでは <strong>${escapeHtml(state.players[parseInt(state.payer, 10)])}</strong> が <strong>${actualVenueFee.toLocaleString()}ゼニー</strong> を全額立替`;
 
       let diffExplain = '';
       if (diffTotal > 0) {
-        diffExplain = `実際の場代（${actualVenueFee.toLocaleString()}円）が「場」プール（${baPoolYen.toLocaleString()}円）を <strong>${diffTotal.toLocaleString()}円オーバー</strong> しているため、不足分を1人あたり <strong>${perPersonBaDiffYen.toLocaleString()}円</strong> ずつ追加負担します。`;
+        diffExplain = `実際の場代（${actualVenueFee.toLocaleString()}ゼニー）が「場」プール（${baPoolZeny.toLocaleString()}ゼニー）を <strong>${diffTotal.toLocaleString()}ゼニーオーバー</strong> しているため、不足分を1人あたり <strong>${perPersonBaDiffZeny.toLocaleString()}ゼニー</strong> ずつ追加負担します。`;
       } else if (diffTotal < 0) {
-        diffExplain = `「場」プール（${baPoolYen.toLocaleString()}円）が実際の場代（${actualVenueFee.toLocaleString()}円）より <strong>${Math.abs(diffTotal).toLocaleString()}円多く集まっている</strong> ため、余剰分を1人あたり <strong>+${Math.abs(perPersonBaDiffYen).toLocaleString()}円</strong> ずつ返還します。`;
+        diffExplain = `「場」プール（${baPoolZeny.toLocaleString()}ゼニー）が実際の場代（${actualVenueFee.toLocaleString()}ゼニー）より <strong>${Math.abs(diffTotal).toLocaleString()}ゼニー多く集まっている</strong> ため、余剰分を1人あたり <strong>+${Math.abs(perPersonBaDiffZeny).toLocaleString()}ゼニー</strong> ずつ返還します。`;
       } else {
-        diffExplain = `「場」プール（${baPoolYen.toLocaleString()}円）と実際の場代（${actualVenueFee.toLocaleString()}円）がピッタリ一致しているため、場代の過不足調整はありません。`;
+        diffExplain = `「場」プール（${baPoolZeny.toLocaleString()}ゼニー）と実際の場代（${actualVenueFee.toLocaleString()}ゼニー）がピッタリ一致しているため、場代の過不足調整はありません。`;
       }
 
       el.innerHTML = `
-        <div>・場プール積立：<strong>${totalBaPts}pt × ${state.rate}円 ＝ ${baPoolYen.toLocaleString()}円</strong> ／ 実際の場代：<strong>${actualVenueFee.toLocaleString()}円</strong></div>
+        <div>・場プール積立：<strong>${totalBaPts}pt × ${state.rate}ゼニー ＝ ${baPoolZeny.toLocaleString()}ゼニー</strong> ／ 実際の場代：<strong>${actualVenueFee.toLocaleString()}ゼニー</strong></div>
         <div>・${diffExplain}</div>
         <div>・レジ支払い状況：${payerText}</div>
       `;
     }
 
-    function renderPlayerCards(playerNetPts, gameYen, perPersonBaDiffYen, payerAdvanceYen, finalNetYen) {
+    function renderPlayerCards(playerNetPts, gameZeny, perPersonBaDiffZeny, payerAdvanceZeny, finalNetZeny) {
       const container = document.getElementById('playerBreakdownCards');
       container.innerHTML = '';
 
       for (let i = 0; i < 3; i++) {
         const netPt = playerNetPts[i];
-        const gYen = gameYen[i];
-        const fYen = finalNetYen[i];
+        const gZeny = gameZeny[i];
+        const fZeny = finalNetZeny[i];
 
         const ptLabel = netPt > 0 ? `+${netPt}pt` : (netPt < 0 ? `△${Math.abs(netPt)}pt` : '0pt');
-        const fYenColor = fYen > 0 ? 'text-blue-700' : (fYen < 0 ? 'text-red-600' : 'text-slate-700');
-        const fYenSign = fYen > 0 ? '+' : '';
+        const fZenyColor = fZeny > 0 ? 'text-blue-700' : (fZeny < 0 ? 'text-red-600' : 'text-slate-700');
+        const fZenySign = fZeny > 0 ? '+' : '';
 
         const card = document.createElement('div');
         card.className = 'bg-stone-50 rounded-xl p-3.5 border border-stone-200 flex flex-col justify-between';
@@ -834,28 +856,28 @@
             <div class="space-y-1 text-xs text-slate-600">
               <div class="flex justify-between">
                 <span>麻雀収支:</span>
-                <span class="font-mono font-semibold ${gYen >= 0 ? 'text-slate-800' : 'text-red-600'}">
-                  ${gYen >= 0 ? '+' : ''}${gYen.toLocaleString()}円
+                <span class="font-mono font-semibold ${gZeny >= 0 ? 'text-slate-800' : 'text-red-600'}">
+                  ${gZeny >= 0 ? '+' : ''}${gZeny.toLocaleString()}ゼニー
                 </span>
               </div>
               <div class="flex justify-between">
                 <span>場代過不足調整:</span>
                 <span class="font-mono font-semibold">
-                  ${-perPersonBaDiffYen >= 0 ? '+' : ''}${(-perPersonBaDiffYen).toLocaleString()}円
+                  ${-perPersonBaDiffZeny >= 0 ? '+' : ''}${(-perPersonBaDiffZeny).toLocaleString()}ゼニー
                 </span>
               </div>
-              ${payerAdvanceYen[i] > 0 ? `
+              ${payerAdvanceZeny[i] > 0 ? `
               <div class="flex justify-between text-amber-800 font-medium">
                 <span>レジ立替分返還:</span>
-                <span class="font-mono font-bold">+${payerAdvanceYen[i].toLocaleString()}円</span>
+                <span class="font-mono font-bold">+${payerAdvanceZeny[i].toLocaleString()}ゼニー</span>
               </div>` : ''}
             </div>
           </div>
 
           <div class="mt-3 pt-2 border-t border-stone-200 flex items-baseline justify-between">
             <span class="text-xs font-bold text-slate-500">最終収支</span>
-            <span class="font-mono font-black text-lg ${fYenColor}">
-              ${fYenSign}${fYen.toLocaleString()}円
+            <span class="font-mono font-black text-lg ${fZenyColor}">
+              ${fZenySign}${fZeny.toLocaleString()}ゼニー
             </span>
           </div>
         `;
@@ -865,15 +887,12 @@
 
     /**
      * 最小送金回数精算アルゴリズム
-     * 各プレイヤーの最終収支（プラス＝受取人、マイナス＝支払人）から
-     * 最も少ない送金回数で全員の収支を0にするペアを計算する
      */
-    function calculateMinimalTransfers(finalNetYen) {
-      const debtors = [];   // 払う人 (amount > 0)
-      const creditors = []; // もらう人 (amount > 0)
+    function calculateMinimalTransfers(finalNetZeny) {
+      const debtors = [];
+      const creditors = [];
 
-      finalNetYen.forEach((amount, idx) => {
-        // 1円単位の端数丸め誤差（3等分時など）を吸収するため10円未満は無視
+      finalNetZeny.forEach((amount, idx) => {
         if (amount <= -10) {
           debtors.push({ idx, name: state.players[idx], amount: Math.abs(amount) });
         } else if (amount >= 10) {
@@ -881,7 +900,6 @@
         }
       });
 
-      // 金額の大きい順にソート
       debtors.sort((a, b) => b.amount - a.amount);
       creditors.sort((a, b) => b.amount - a.amount);
 
@@ -919,7 +937,7 @@
       if (transfers.length === 0) {
         container.innerHTML = `
           <div class="bg-white rounded-xl p-4 text-center text-sm font-bold text-slate-500 border border-emerald-200">
-            現在、支払いのやり取りはありません（全員 ±0円）
+            現在、支払いのやり取りはありません（全員 ±0ゼニー）
           </div>
         `;
         return;
@@ -946,14 +964,13 @@
           </div>
 
           <div class="font-mono font-black text-xl sm:text-2xl text-slate-900 ml-auto">
-            ${t.amount.toLocaleString()}<span class="text-sm font-bold ml-0.5">円</span>
+            ${t.amount.toLocaleString()}<span class="text-sm font-bold ml-1">ゼニー</span>
           </div>
         `;
         container.appendChild(row);
       });
     }
 
-    // LINE共有用テキストの生成＆クリップボードコピー
     function copySettlementText() {
       const rate = state.rate;
       const playerNetPts = [0, 0, 0];
@@ -970,44 +987,43 @@
         if (entered > 0) totalBaPts += (Number(game.ba) || 0);
       });
 
-      const baPoolYen = totalBaPts * rate;
+      const baPoolZeny = totalBaPts * rate;
       const actualVenueFee = state.actualVenueFee;
-      const perPersonBaDiffYen = actualVenueFee > 0 ? Math.round((actualVenueFee - baPoolYen) / 3) : 0;
-      const payerAdvanceYen = [0, 0, 0];
+      const perPersonBaDiffZeny = actualVenueFee > 0 ? Math.round((actualVenueFee - baPoolZeny) / 3) : 0;
+      const payerAdvanceZeny = [0, 0, 0];
       if (actualVenueFee > 0 && state.payer !== 'split') {
-        payerAdvanceYen[parseInt(state.payer, 10)] = actualVenueFee;
+        payerAdvanceZeny[parseInt(state.payer, 10)] = actualVenueFee;
       }
 
-      const finalNetYen = [0, 1, 2].map(i => (playerNetPts[i] * rate) - perPersonBaDiffYen + payerAdvanceYen[i]);
-      const transfers = calculateMinimalTransfers(finalNetYen);
+      const finalNetZeny = [0, 1, 2].map(i => (playerNetPts[i] * rate) - perPersonBaDiffZeny + payerAdvanceZeny[i]);
+      const transfers = calculateMinimalTransfers(finalNetZeny);
 
       const lines = [];
       lines.push(`【三人麻雀 精算結果】`);
-      lines.push(`レート: 1pt=${rate}円 / 場プール: ${totalBaPts}pt(${baPoolYen.toLocaleString()}円)`);
+      lines.push(`レート: 1pt=${rate}ゼニー / 場プール: ${totalBaPts}pt(${baPoolZeny.toLocaleString()}ゼニー)`);
       if (actualVenueFee > 0) {
         const payerName = state.payer === 'split' ? '各自3等分払い' : `${state.players[parseInt(state.payer, 10)]}が全額立替`;
-        lines.push(`実際の場代: ${actualVenueFee.toLocaleString()}円 (${payerName})`);
+        lines.push(`実際の場代: ${actualVenueFee.toLocaleString()}ゼニー (${payerName})`);
       }
       lines.push(``);
       lines.push(`▼ 支払い精算（最小回数）`);
       if (transfers.length === 0) {
-        lines.push(`・やり取りなし（±0円）`);
+        lines.push(`・やり取りなし（±0ゼニー）`);
       } else {
         transfers.forEach(t => {
-          lines.push(`・${t.from} → ${t.to} ： ${t.amount.toLocaleString()}円`);
+          lines.push(`・${t.from} → ${t.to} ： ${t.amount.toLocaleString()}ゼニー`);
         });
       }
       lines.push(``);
       lines.push(`▼ 個人別トータル`);
       for (let i = 0; i < 3; i++) {
         const ptStr = playerNetPts[i] >= 0 ? `+${playerNetPts[i]}pt` : `△${Math.abs(playerNetPts[i])}pt`;
-        const yenStr = finalNetYen[i] >= 0 ? `+${finalNetYen[i].toLocaleString()}円` : `${finalNetYen[i].toLocaleString()}円`;
-        lines.push(`・${state.players[i]}：${ptStr}（最終 ${yenStr}）`);
+        const zenyStr = finalNetZeny[i] >= 0 ? `+${finalNetZeny[i].toLocaleString()}ゼニー` : `${finalNetZeny[i].toLocaleString()}ゼニー`;
+        lines.push(`・${state.players[i]}：${ptStr}（最終 ${zenyStr}）`);
       }
 
       const text = lines.join('\n');
 
-      // iFrame環境でも確実に動作する execCommand('copy') を使用
       const textarea = document.createElement('textarea');
       textarea.value = text;
       textarea.style.position = 'fixed';
@@ -1033,32 +1049,6 @@
       }, 2800);
     }
 
-    // 添付写真の記録データを読み込むサンプル機能
-    function loadPhotoSample() {
-      state = {
-        players: ['コモ', 'オチ', 'スギ'],
-        rate: 100,
-        defaultBa: 5,
-        actualVenueFee: 6490,
-        payer: 'split',
-        games: [
-          { scores: [-83, 67, 11], ba: 5 },
-          { scores: [-64, 58, 1], ba: 5 },
-          { scores: [70, -32, -43], ba: 5 },
-          { scores: [-57, -12, 64], ba: 5 },
-          { scores: [80, -94, 9], ba: 5 },
-          { scores: [-30, 68, -43], ba: 5 },
-          { scores: [-54, 3, 46], ba: 5 },
-          { scores: [-19, -40, 54], ba: 5 }
-        ]
-      };
-      saveToStorage();
-      syncInputsFromState();
-      renderAll();
-      showToast('写真の記録帳データ（コモ・オチ・スギ）を読み込みました');
-    }
-
-    // 新規対局モーダル制御
     function openResetModal() {
       const modal = document.getElementById('resetModal');
       modal.classList.remove('hidden');
@@ -1075,10 +1065,10 @@
       state.actualVenueFee = 0;
       state.payer = 'split';
       state.games = [
-        { scores: [null, null, null], ba: state.defaultBa },
-        { scores: [null, null, null], ba: state.defaultBa },
-        { scores: [null, null, null], ba: state.defaultBa },
-        { scores: [null, null, null], ba: state.defaultBa }
+        { scores: [null, null, null], autoFilled: [false, false, false], ba: state.defaultBa },
+        { scores: [null, null, null], autoFilled: [false, false, false], ba: state.defaultBa },
+        { scores: [null, null, null], autoFilled: [false, false, false], ba: state.defaultBa },
+        { scores: [null, null, null], autoFilled: [false, false, false], ba: state.defaultBa }
       ];
       saveToStorage();
       syncInputsFromState();
