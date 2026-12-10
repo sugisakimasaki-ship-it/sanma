@@ -170,7 +170,7 @@
         <div class="flex items-center gap-3">
           <span class="font-black text-sheet-accent tracking-[0.25em] text-base sm:text-lg">記 録 帳</span>
           <span class="text-xs bg-white/80 text-sheet-accent px-2 py-0.5 rounded border border-sheet-line/30 font-semibold">
-            3人麻雀・マイナス2人入力で1位プラス自動計算
+            3人麻雀・2人入力で残り1位（＋）を自動反映
           </span>
         </div>
         <div class="flex items-center gap-2 text-xs text-sheet-accent font-medium">
@@ -180,7 +180,7 @@
 
       <!-- 横スクロール対応テーブル -->
       <div class="overflow-x-auto">
-        <table class="kirokucho-table w-full text-center min-w-[620px]">
+        <table class="kirokucho-table w-full text-center min-w-[660px]">
           <thead>
             <!-- プレイヤー名行 -->
             <tr class="bg-sheet-header/60 text-sheet-accent">
@@ -226,8 +226,8 @@
               </th>
 
               <!-- 検算・操作 -->
-              <th rowspan="2" class="w-24 py-1.5 px-1 text-xs font-bold">
-                ゼロサム検算
+              <th rowspan="2" class="w-28 py-1.5 px-1 text-xs font-bold">
+                ゼロサム検算・操作
               </th>
             </tr>
 
@@ -280,7 +280,7 @@
         </button>
 
         <div class="text-xs text-slate-600">
-          ※ 下位2人の「−」を入力すると、残り1人（1位）の「＋」が自動入力されます（手動修正も可能）
+          ※ 2人分の点数（「＋」または「−」）を入力すると、残り1人（1位）の「＋」に自動反映されます（手動修正・「1位反映」ボタンも可能）
         </div>
       </div>
     </section>
@@ -343,6 +343,33 @@
       </div>
     </section>
 
+    <!-- 4. 変更履歴（タイムライン）セクション -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="bg-slate-50 px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+            変更履歴（タイムライン）
+          </h2>
+          <p class="text-[11px] text-slate-500 mt-0.5">点数入力・自動補完・設定変更・行操作などの履歴を最新順に表示</p>
+        </div>
+
+        <button type="button" onclick="clearHistoryLogs()"
+          class="inline-flex items-center gap-1 text-xs font-bold text-slate-600 hover:text-red-700 bg-white hover:bg-red-50 border border-slate-300 hover:border-red-200 px-3 py-1.5 rounded-lg transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+          </svg>
+          履歴をクリア
+        </button>
+      </div>
+
+      <div class="p-4">
+        <div id="historyLogList" class="space-y-2 max-h-80 overflow-y-auto pr-1">
+          <!-- JSで描画 -->
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <!-- 新規対局確認モーダル -->
@@ -368,6 +395,7 @@
      * 三人麻雀 記録帳＆自動精算 アプリケーション状態管理
      */
     const STORAGE_KEY = 'sanma_kirokucho_zeny_v1';
+    const MAX_HISTORY_LOGS = 100;
 
     let state = {
       players: ['プレイヤー1', 'プレイヤー2', 'プレイヤー3'],
@@ -382,8 +410,13 @@
         { scores: [null, null, null], autoFilled: [false, false, false], ba: 5 },
         { scores: [null, null, null], autoFilled: [false, false, false], ba: 5 },
         { scores: [null, null, null], autoFilled: [false, false, false], ba: 5 }
-      ]
+      ],
+      history: []            // 変更履歴リスト（最新順）
     };
+
+    // 短時間の連続入力をまとめるためのバッファ管理
+    let pendingMergeLog = null;
+    let pendingMergeTimer = null;
 
     window.addEventListener('DOMContentLoaded', () => {
       updateDateDisplay();
@@ -398,6 +431,107 @@
       const m = now.getMonth() + 1;
       const d = now.getDate();
       document.getElementById('dateDisplay').textContent = `${y}年${m}月${d}日`;
+    }
+
+    function formatNowTime() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const ss = String(now.getSeconds()).padStart(2, '0');
+      return `${hh}:${mm}:${ss}`;
+    }
+
+    function formatScoreDisplay(val) {
+      if (val === null || val === undefined || isNaN(val)) return '未入力';
+      if (val > 0) return `+${val}`;
+      return `${val}`;
+    }
+
+    /**
+     * 変更履歴を追加する
+     * mergeKey が指定され、直前の履歴と同じキーかつ短時間（1.5秒以内）の場合は内容を更新して1件にまとめる
+     */
+    function addHistoryLog(category, message, mergeKey = null) {
+      const timeStr = formatNowTime();
+      const nowTs = Date.now();
+
+      if (
+        mergeKey &&
+        pendingMergeLog &&
+        pendingMergeLog.mergeKey === mergeKey &&
+        nowTs - pendingMergeLog.ts <= 1500 &&
+        state.history.length > 0 &&
+        state.history[0].id === pendingMergeLog.logId
+      ) {
+        state.history[0].time = timeStr;
+        state.history[0].category = category;
+        state.history[0].message = message;
+        pendingMergeLog.ts = nowTs;
+      } else {
+        const newEntry = {
+          id: `${nowTs}_${Math.random().toString(36).slice(2, 7)}`,
+          time: timeStr,
+          category,
+          message
+        };
+        state.history.unshift(newEntry);
+        if (state.history.length > MAX_HISTORY_LOGS) {
+          state.history = state.history.slice(0, MAX_HISTORY_LOGS);
+        }
+        pendingMergeLog = mergeKey ? { mergeKey, logId: newEntry.id, ts: nowTs } : null;
+      }
+
+      if (pendingMergeTimer) clearTimeout(pendingMergeTimer);
+      pendingMergeTimer = setTimeout(() => {
+        pendingMergeLog = null;
+      }, 1500);
+
+      saveToStorage();
+      renderHistoryLogs();
+    }
+
+    function clearHistoryLogs() {
+      state.history = [];
+      pendingMergeLog = null;
+      saveToStorage();
+      renderHistoryLogs();
+      showToast('変更履歴をクリアしました');
+    }
+
+    function renderHistoryLogs() {
+      const container = document.getElementById('historyLogList');
+      if (!container) return;
+
+      container.innerHTML = '';
+      if (!Array.isArray(state.history) || state.history.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-6 text-xs text-slate-400 bg-stone-50 rounded-xl border border-dashed border-slate-200">
+            まだ変更履歴はありません。点数や設定を変更するとここに記録されます。
+          </div>
+        `;
+        return;
+      }
+
+      const badgeMap = {
+        '点数': 'bg-blue-100 text-blue-800 border-blue-200',
+        '自動補完': 'bg-indigo-100 text-indigo-800 border-indigo-200',
+        '場': 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        '名前': 'bg-purple-100 text-purple-800 border-purple-200',
+        '設定': 'bg-amber-100 text-amber-800 border-amber-200',
+        '対局': 'bg-slate-200 text-slate-800 border-slate-300'
+      };
+
+      state.history.forEach(item => {
+        const badgeClass = badgeMap[item.category] || 'bg-slate-100 text-slate-700 border-slate-200';
+        const row = document.createElement('div');
+        row.className = 'flex items-start gap-2.5 text-xs bg-stone-50 hover:bg-slate-100/70 px-3 py-2 rounded-xl border border-slate-200/80 transition';
+        row.innerHTML = `
+          <span class="font-mono font-bold text-slate-500 shrink-0 pt-0.5">${escapeHtml(item.time)}</span>
+          <span class="px-2 py-0.5 rounded border font-bold text-[10px] shrink-0 ${badgeClass}">${escapeHtml(item.category)}</span>
+          <span class="text-slate-700 leading-relaxed break-all">${escapeHtml(item.message)}</span>
+        `;
+        container.appendChild(row);
+      });
     }
 
     function saveToStorage() {
@@ -426,7 +560,8 @@
                 scores: Array.isArray(g.scores) ? [g.scores[0] ?? null, g.scores[1] ?? null, g.scores[2] ?? null] : [null, null, null],
                 autoFilled: Array.isArray(g.autoFilled) ? [!!g.autoFilled[0], !!g.autoFilled[1], !!g.autoFilled[2]] : [false, false, false],
                 ba: typeof g.ba === 'number' && !isNaN(g.ba) ? g.ba : (state.defaultBa || 5)
-              }))
+              })),
+              history: Array.isArray(parsed.history) ? parsed.history.slice(0, MAX_HISTORY_LOGS) : []
             };
           }
         }
@@ -457,9 +592,16 @@
     }
 
     function handleNameChange(idx, val) {
-      state.players[idx] = val.trim() || `プレイヤー${idx + 1}`;
+      const oldName = state.players[idx];
+      const newName = val.trim() || `プレイヤー${idx + 1}`;
+      state.players[idx] = newName;
       updatePayerOptionsText();
-      saveToStorage();
+
+      if (oldName !== newName) {
+        addHistoryLog('名前', `「${oldName}」→「${newName}」に変更`, `name_${idx}`);
+      } else {
+        saveToStorage();
+      }
       renderSettlement();
     }
 
@@ -469,6 +611,11 @@
     }
 
     function handleSettingChange() {
+      const prevRate = state.rate;
+      const prevDefaultBa = state.defaultBa;
+      const prevVenueFee = state.actualVenueFee;
+      const prevPayer = state.payer;
+
       const rateVal = parseInt(document.getElementById('rateInput').value, 10);
       const baVal = parseInt(document.getElementById('defaultBaInput').value, 10);
       const venueVal = parseInt(document.getElementById('actualVenueFeeInput').value, 10);
@@ -479,22 +626,42 @@
       state.actualVenueFee = isNaN(venueVal) || venueVal < 0 ? 0 : venueVal;
       state.payer = payerVal;
 
-      // 「場」ポイントが変わった場合、自動補完済みの行があれば追従させる
-      state.games.forEach((_, idx) => applyTopPlusAutoFill(idx));
+      const changes = [];
+      if (prevRate !== state.rate) {
+        changes.push(`レート: ${prevRate} → ${state.rate}ゼニー/pt`);
+      }
+      if (prevDefaultBa !== state.defaultBa) {
+        changes.push(`毎局の場pt初期値: ${prevDefaultBa} → ${state.defaultBa}pt`);
+      }
+      if (prevVenueFee !== state.actualVenueFee) {
+        changes.push(`実際の場代総額: ${prevVenueFee.toLocaleString()} → ${state.actualVenueFee.toLocaleString()}ゼニー`);
+      }
+      if (prevPayer !== state.payer) {
+        const formatPayer = p => p === 'split' ? '各自3等分' : `${state.players[parseInt(p, 10)]}が全額立替`;
+        changes.push(`レジ支払者: ${formatPayer(prevPayer)} → ${formatPayer(state.payer)}`);
+      }
 
-      saveToStorage();
+      // 「場」ポイントが変わった場合、自動補完済みの行があれば追従させる
+      state.games.forEach((_, idx) => applyTopPlusAutoFill(idx, false, false));
+
+      if (changes.length > 0) {
+        addHistoryLog('設定', changes.join(' ／ '), 'settings_change');
+      } else {
+        saveToStorage();
+      }
+
       renderScoreTable();
       renderSettlement();
     }
 
     /**
-     * 要件4：下位2人のマイナス入力完了で、1位（残り1人）のプラスを自動入力する
-     * 条件：
-     *  - 3人のうち、2人が「マイナス（score < 0）」として入力されている
-     *  - 残り1人の枠が未入力、または以前この自動補完で入力された枠である
-     *  - ゼロサム（3人の合計 + 場 = 0）となる値を残り1人のプラス欄にセットする
+     * 2人分の点数（＋または−）が入力されたら、未入力の残り1人（1位）の「＋」を自動計算して反映する。
+     * 2位がプラス（＋）でもマイナス（−）でも対応し、ゼロサム（3人合計＋場＝0）になるように算出する。
+     * @param {number} rowIdx - 対象行インデックス
+     * @param {boolean} recordLog - 変更履歴に記録するかどうか
+     * @param {boolean} forceManualButton - 「1位反映」ボタン押下時など、明示的に再計算・上書きを許可するか
      */
-    function applyTopPlusAutoFill(rowIdx) {
+    function applyTopPlusAutoFill(rowIdx, recordLog = true, forceManualButton = false) {
       const game = state.games[rowIdx];
       if (!game) return;
 
@@ -502,28 +669,134 @@
         game.autoFilled = [false, false, false];
       }
 
-      const minusIndices = [];
+      const enteredIndices = [];
+      const emptyIndices = [];
+
       for (let i = 0; i < 3; i++) {
         const s = game.scores[i];
-        if (s !== null && !isNaN(s) && s < 0) {
-          minusIndices.push(i);
+        if (s !== null && !isNaN(s)) {
+          enteredIndices.push(i);
+        } else {
+          emptyIndices.push(i);
         }
       }
 
-      // マイナス入力がちょうど2人揃った場合
-      if (minusIndices.length === 2) {
-        const remainingIdx = [0, 1, 2].find(i => !minusIndices.includes(i));
-        if (remainingIdx !== undefined) {
-          const currentVal = game.scores[remainingIdx];
-          // まだ入力されていない、または自動補完で入った値であれば自動計算して反映
-          if (currentVal === null || isNaN(currentVal) || game.autoFilled[remainingIdx]) {
-            const sumMinus = minusIndices.reduce((acc, idx) => acc + game.scores[idx], 0);
-            const baVal = Number(game.ba) || 0;
-            const topPlusVal = -(sumMinus + baVal);
-            game.scores[remainingIdx] = topPlusVal;
-            game.autoFilled[remainingIdx] = true;
+      // すでに自動補完された枠（emptyIndicesには入っていないが autoFilled[i] が true）も含めて判定
+      if (!forceManualButton && enteredIndices.length === 3) {
+        const autoIndices = [0, 1, 2].filter(i => game.autoFilled[i]);
+        if (autoIndices.length === 1) {
+          const targetIdx = autoIndices[0];
+          const otherSum = [0, 1, 2]
+            .filter(i => i !== targetIdx)
+            .reduce((acc, idx) => acc + game.scores[idx], 0);
+          const baVal = Number(game.ba) || 0;
+          const nextTopVal = -(otherSum + baVal);
+          const prevVal = game.scores[targetIdx];
+
+          if (prevVal !== nextTopVal) {
+            game.scores[targetIdx] = nextTopVal;
+            if (recordLog) {
+              const sideLabel = nextTopVal < 0 ? '−' : '＋';
+              addHistoryLog(
+                '自動補完',
+                `${rowIdx + 1}戦目 ${state.players[targetIdx]} ${sideLabel}（1位）：${formatScoreDisplay(prevVal)} → ${formatScoreDisplay(nextTopVal)} に更新`,
+                `autofill_${rowIdx}_${targetIdx}`
+              );
+            }
           }
+          return true;
         }
+      }
+
+      // ちょうど2人が入力済みで、残り1人が未入力の場合（2位が＋でも−でも動作）
+      if (enteredIndices.length === 2 && emptyIndices.length === 1) {
+        const targetIdx = emptyIndices[0];
+        if (!forceManualButton && game.scores[targetIdx] !== null && !isNaN(game.scores[targetIdx]) && !game.autoFilled[targetIdx]) {
+          return false;
+        }
+
+        const otherSum = enteredIndices.reduce((acc, idx) => acc + game.scores[idx], 0);
+        const baVal = Number(game.ba) || 0;
+        const nextTopVal = -(otherSum + baVal);
+        const prevVal = game.scores[targetIdx];
+
+        game.scores[targetIdx] = nextTopVal;
+        game.autoFilled[targetIdx] = true;
+
+        if (recordLog && prevVal !== nextTopVal) {
+          const sideLabel = nextTopVal < 0 ? '−' : '＋';
+          addHistoryLog(
+            '自動補完',
+            `${rowIdx + 1}戦目 ${state.players[targetIdx]} ${sideLabel}（1位）：${formatScoreDisplay(prevVal)} → ${formatScoreDisplay(nextTopVal)} に自動反映`,
+            `autofill_${rowIdx}_${targetIdx}`
+          );
+        }
+        return true;
+      }
+
+      // 手動ボタン押下時：1人だけ未入力ならその人に反映、全員入力済みなら最も低いスコア（または最大スコア以外の残り枠）をゼロサム調整
+      if (forceManualButton) {
+        if (emptyIndices.length === 1) {
+          const targetIdx = emptyIndices[0];
+          const otherSum = enteredIndices.reduce((acc, idx) => acc + game.scores[idx], 0);
+          const baVal = Number(game.ba) || 0;
+          const nextTopVal = -(otherSum + baVal);
+          const prevVal = game.scores[targetIdx];
+
+          game.scores[targetIdx] = nextTopVal;
+          game.autoFilled[targetIdx] = true;
+
+          if (recordLog && prevVal !== nextTopVal) {
+            const sideLabel = nextTopVal < 0 ? '−' : '＋';
+            addHistoryLog(
+              '自動補完',
+              `${rowIdx + 1}戦目 ${state.players[targetIdx]} ${sideLabel}（1位）：${formatScoreDisplay(prevVal)} → ${formatScoreDisplay(nextTopVal)} に反映`,
+              `autofill_${rowIdx}_${targetIdx}`
+            );
+          }
+          return true;
+        } else if (enteredIndices.length === 3) {
+          // 最も高いスコアのプレイヤーを1位とみなし、残り2人の合計＋場から1位の点数を再計算
+          let topIdx = 0;
+          for (let i = 1; i < 3; i++) {
+            if ((game.scores[i] ?? -Infinity) > (game.scores[topIdx] ?? -Infinity)) {
+              topIdx = i;
+            }
+          }
+          const othersSum = [0, 1, 2]
+            .filter(i => i !== topIdx)
+            .reduce((acc, idx) => acc + (game.scores[idx] || 0), 0);
+          const baVal = Number(game.ba) || 0;
+          const nextTopVal = -(othersSum + baVal);
+          const prevVal = game.scores[topIdx];
+
+          game.scores[topIdx] = nextTopVal;
+          game.autoFilled[topIdx] = true;
+
+          if (recordLog && prevVal !== nextTopVal) {
+            const sideLabel = nextTopVal < 0 ? '−' : '＋';
+            addHistoryLog(
+              '自動補完',
+              `${rowIdx + 1}戦目 ${state.players[topIdx]} ${sideLabel}（1位）：${formatScoreDisplay(prevVal)} → ${formatScoreDisplay(nextTopVal)} に反映`,
+              `autofill_${rowIdx}_${topIdx}`
+            );
+          }
+          return true;
+        }
+      }
+
+      return false;
+    }
+
+    // 行ごとの「1位反映」手動ボタン処理
+    function triggerManualTopReflect(rowIdx) {
+      const updated = applyTopPlusAutoFill(rowIdx, true, true);
+      if (updated) {
+        saveToStorage();
+        renderAll();
+        showToast(`${rowIdx + 1}戦目の1位点数を反映しました`);
+      } else {
+        showToast('先に2人分の点数を入力してください');
       }
     }
 
@@ -556,32 +829,32 @@
         // 2〜7列目：各プレイヤーの ＋ と −
         for (let pIdx = 0; pIdx < 3; pIdx++) {
           const val = game.scores[pIdx];
-          const isAuto = !!(game.autoFilled && game.autoFilled[pIdx] && val !== null && val > 0);
+          const isAuto = !!(game.autoFilled && game.autoFilled[pIdx] && val !== null);
           const plusVal = (val !== null && val > 0) ? val : '';
           const minusVal = (val !== null && val < 0) ? Math.abs(val) : '';
 
           // ＋セル
           const tdPlus = document.createElement('td');
-          tdPlus.className = `p-0.5 ${isAuto ? 'bg-blue-50/70' : ''}`;
+          tdPlus.className = `p-0.5 ${isAuto && val > 0 ? 'bg-blue-50/80' : ''}`;
           tdPlus.innerHTML = `
             <input type="number" inputmode="numeric" min="0" placeholder=""
               value="${plusVal}"
               aria-label="${rowIdx + 1}回戦 ${state.players[pIdx]} プラス"
-              class="w-full h-9 text-center font-mono font-bold text-sm sm:text-base text-blue-800 bg-transparent focus:bg-blue-100/60 focus:outline-none rounded ${isAuto ? 'ring-1 ring-inset ring-blue-300' : ''}"
-              onchange="updateScore(${rowIdx}, ${pIdx}, 'plus', this.value)"
+              class="w-full h-9 text-center font-mono font-bold text-sm sm:text-base text-blue-800 bg-transparent focus:bg-blue-100/60 focus:outline-none rounded ${isAuto && val > 0 ? 'ring-1 ring-inset ring-blue-300' : ''}"
+              oninput="updateScore(${rowIdx}, ${pIdx}, 'plus', this.value)"
             />
           `;
           tr.appendChild(tdPlus);
 
           // −セル
           const tdMinus = document.createElement('td');
-          tdMinus.className = 'p-0.5 double-right-border';
+          tdMinus.className = `p-0.5 double-right-border ${isAuto && val < 0 ? 'bg-red-50/70' : ''}`;
           tdMinus.innerHTML = `
             <input type="number" inputmode="numeric" min="0" placeholder=""
               value="${minusVal}"
               aria-label="${rowIdx + 1}回戦 ${state.players[pIdx]} マイナス"
-              class="w-full h-9 text-center font-mono font-bold text-sm sm:text-base text-red-700 bg-transparent focus:bg-red-50/60 focus:outline-none rounded"
-              onchange="updateScore(${rowIdx}, ${pIdx}, 'minus', this.value)"
+              class="w-full h-9 text-center font-mono font-bold text-sm sm:text-base text-red-700 bg-transparent focus:bg-red-50/60 focus:outline-none rounded ${isAuto && val < 0 ? 'ring-1 ring-inset ring-red-300' : ''}"
+              oninput="updateScore(${rowIdx}, ${pIdx}, 'minus', this.value)"
             />
           `;
           tr.appendChild(tdMinus);
@@ -595,12 +868,12 @@
             value="${game.ba === 0 ? 0 : (game.ba || '')}"
             aria-label="${rowIdx + 1}回戦 場"
             class="w-full h-9 text-center font-mono font-bold text-sm sm:text-base text-emerald-900 bg-transparent focus:bg-emerald-100/60 focus:outline-none rounded"
-            onchange="updateBa(${rowIdx}, this.value)"
+            oninput="updateBa(${rowIdx}, this.value)"
           />
         `;
         tr.appendChild(tdBa);
 
-        // 9列目：ゼロサム検算＆削除ボタン
+        // 9列目：ゼロサム検算・1位反映ボタン・削除ボタン
         const tdAction = document.createElement('td');
         tdAction.className = 'px-1.5 py-1 text-center';
 
@@ -618,15 +891,24 @@
           }
         }
 
+        const showReflectBtn = enteredCount >= 2;
+
         tdAction.innerHTML = `
-          <div class="flex items-center justify-between gap-1">
-            <div class="flex-1 flex justify-center">${statusHtml}</div>
-            <button type="button" onclick="deleteGameRow(${rowIdx})" title="この行を削除"
-              class="text-slate-400 hover:text-red-600 p-1 rounded transition">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
+          <div class="flex flex-col items-center gap-1">
+            <div class="w-full flex items-center justify-between gap-1">
+              <div class="flex-1 flex justify-center">${statusHtml}</div>
+              <button type="button" onclick="deleteGameRow(${rowIdx})" title="この行を削除"
+                class="text-slate-400 hover:text-red-600 p-0.5 rounded transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            ${showReflectBtn ? `
+            <button type="button" onclick="triggerManualTopReflect(${rowIdx})"
+              class="w-full text-[10px] font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded px-1.5 py-0.5 transition">
+              1位反映
+            </button>` : ''}
           </div>
         `;
         tr.appendChild(tdAction);
@@ -642,46 +924,84 @@
         game.autoFilled = [false, false, false];
       }
 
+      const prevScore = game.scores[playerIdx];
+      let nextScore = prevScore;
+      let changed = false;
+
       const trimmed = String(rawValue).trim();
       if (trimmed === '') {
         const current = game.scores[playerIdx];
         if (type === 'plus' && current > 0) {
+          nextScore = null;
           game.scores[playerIdx] = null;
           game.autoFilled[playerIdx] = false;
+          changed = true;
         } else if (type === 'minus' && current < 0) {
+          nextScore = null;
           game.scores[playerIdx] = null;
           game.autoFilled[playerIdx] = false;
+          changed = true;
+        } else if (current === 0) {
+          nextScore = null;
+          game.scores[playerIdx] = null;
+          game.autoFilled[playerIdx] = false;
+          changed = true;
         }
       } else {
         const num = Math.abs(parseInt(trimmed, 10));
         if (!isNaN(num)) {
-          if (num === 0) {
-            game.scores[playerIdx] = 0;
-          } else {
-            game.scores[playerIdx] = (type === 'plus') ? num : -num;
+          nextScore = num === 0 ? 0 : ((type === 'plus') ? num : -num);
+          if (nextScore !== prevScore) {
+            game.scores[playerIdx] = nextScore;
+            changed = true;
           }
           // ユーザーが直接入力・上書きした枠は手動扱いとする
           game.autoFilled[playerIdx] = false;
         }
       }
 
-      // 下位2人のマイナス入力完了時に1位のプラスを自動補完
-      applyTopPlusAutoFill(rowIdx);
+      if (changed) {
+        const sideLabel = type === 'plus' ? '＋' : '−';
+        addHistoryLog(
+          '点数',
+          `${rowIdx + 1}戦目 ${state.players[playerIdx]} ${sideLabel}：${formatScoreDisplay(prevScore)} → ${formatScoreDisplay(nextScore)} に変更`,
+          `score_${rowIdx}_${playerIdx}_${type}`
+        );
+      }
+
+      // 2人分の点数入力（2位が＋でも−でも可）が揃った時点で残り1人（1位）の「＋」を自動反映
+      const autoUpdated = applyTopPlusAutoFill(rowIdx, true, false);
 
       saveToStorage();
-      renderAll();
+      if (autoUpdated || changed) {
+        renderScoreTable();
+      }
+      renderSettlement();
     }
 
     // 場代ポイント更新処理
     function updateBa(rowIdx, rawValue) {
+      const prevBa = Number(state.games[rowIdx].ba) || 0;
       const num = parseInt(String(rawValue).trim(), 10);
-      state.games[rowIdx].ba = isNaN(num) || num < 0 ? 0 : num;
+      const nextBa = isNaN(num) || num < 0 ? 0 : num;
 
-      // 場ポイント変更時も自動補完済みの1位プラスを再計算
-      applyTopPlusAutoFill(rowIdx);
+      if (prevBa !== nextBa) {
+        state.games[rowIdx].ba = nextBa;
+        addHistoryLog(
+          '場',
+          `${rowIdx + 1}戦目 場：${prevBa}pt → ${nextBa}pt に変更`,
+          `ba_${rowIdx}`
+        );
+      }
+
+      // 場ポイント変更時も自動反映済みの1位点数をゼロサム維持で再計算
+      const autoUpdated = applyTopPlusAutoFill(rowIdx, true, false);
 
       saveToStorage();
-      renderAll();
+      if (autoUpdated) {
+        renderScoreTable();
+      }
+      renderSettlement();
     }
 
     // 行追加
@@ -691,20 +1011,24 @@
         autoFilled: [false, false, false],
         ba: state.defaultBa
       });
+      addHistoryLog('対局', `${state.games.length}戦目（行）を追加（場 ${state.defaultBa}pt）`);
       saveToStorage();
       renderAll();
     }
 
     // 行削除
     function deleteGameRow(rowIdx) {
+      const deletedRound = rowIdx + 1;
       if (state.games.length <= 1) {
         state.games[0] = {
           scores: [null, null, null],
           autoFilled: [false, false, false],
           ba: state.defaultBa
         };
+        addHistoryLog('対局', `1戦目をクリアしました`);
       } else {
         state.games.splice(rowIdx, 1);
+        addHistoryLog('対局', `${deletedRound}戦目（行）を削除しました（残り ${state.games.length} 戦）`);
       }
       saveToStorage();
       renderAll();
@@ -1070,6 +1394,8 @@
         { scores: [null, null, null], autoFilled: [false, false, false], ba: state.defaultBa },
         { scores: [null, null, null], autoFilled: [false, false, false], ba: state.defaultBa }
       ];
+      pendingMergeLog = null;
+      addHistoryLog('対局', '新規対局を開始し、スコア記録をリセットしました');
       saveToStorage();
       syncInputsFromState();
       renderAll();
@@ -1088,6 +1414,7 @@
     function renderAll() {
       renderScoreTable();
       renderSettlement();
+      renderHistoryLogs();
     }
   </script>
 </body>
